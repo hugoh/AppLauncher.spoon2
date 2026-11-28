@@ -6,6 +6,8 @@ const { createHs, loadSpoon } = require("hs2-mock");
 const HYPER = ["ctrl", "alt", "cmd"];
 const SLACK = "com.example.slack";
 
+const shown = (ctl) => ctl.menubarItems.filter((r) => !r.destroyed);
+
 function setup(t) {
   const { hs, ctl } = createHs();
   const logs = [];
@@ -21,7 +23,7 @@ function setup(t) {
     ctl.hotkeys.findLast((h) => h.key === key).onPressed();
     await ctl.flush();
   };
-  const indicatorShown = () => ctl.menubarItems.some((i) => i.title === "●");
+  const indicatorShown = () => shown(ctl).some((r) => r.item.title === "●");
   const addSlack = (windows = 1) => {
     const allWindows = Array.from({ length: windows }, () =>
       ctl.window(ctl.element({ role: "AXWindow" })),
@@ -257,7 +259,7 @@ test("the indicator appears after indicatorDelay and goes once done", async (t) 
   await ctl.advance(0.02);
   assert.equal(indicatorShown(), true);
   await finish(calls[0]);
-  assert.deepEqual(ctl.menubarItems, []);
+  assert.deepEqual(shown(ctl), []);
 });
 
 test("shows while a launched app settles and clears once it's focused", async (t) => {
@@ -277,7 +279,7 @@ test("shows while open is running and clears when it exits", async (t) => {
   await press("w");
   await ctl.advance(0.2);
   assert.equal(indicatorShown(), true);
-  ctl.tasks[0].exit();
+  ctl.tasks[0].finish();
   await ctl.flush();
   assert.equal(indicatorShown(), false);
 });
@@ -286,7 +288,11 @@ test("finishes an open action whose task fails to start", async (t) => {
   const { ctl, register, press, indicatorShown } = setup(t);
   register({ key: "w", open: "https://example.com" });
   await press("w");
-  ctl.tasks[0].exit(-1, "launchFailed", "no such file");
+  ctl.tasks[0].finish({
+    exitCode: -1,
+    reason: "launchFailed",
+    error: "no such file",
+  });
   await ctl.advance(0.2);
   assert.equal(indicatorShown(), false);
 });
@@ -297,7 +303,7 @@ test("stays up until every running action has finished", async (t) => {
   await press("m");
   await press("m");
   await ctl.advance(0.2);
-  assert.equal(ctl.menubarItems.length, 1);
+  assert.equal(shown(ctl).length, 1);
   await finish(calls[0]);
   assert.equal(indicatorShown(), true);
   await finish(calls[1]);
@@ -310,7 +316,7 @@ test("is never shown when indicatorDelay is false", async (t) => {
   registerAsync("m");
   await press("m");
   await ctl.advance(1);
-  assert.deepEqual(ctl.menubarItems, []);
+  assert.deepEqual(shown(ctl), []);
 });
 
 test("an action that never settles is dropped after actionTimeout", async (t) => {
@@ -364,7 +370,7 @@ test("a finished action leaves no timeout behind", async (t) => {
   await press("m");
   await finish(calls[0]);
   await ctl.advance(10);
-  assert.deepEqual(ctl.menubarItems, []);
+  assert.deepEqual(shown(ctl), []);
   assert.deepEqual(warned(), []);
 });
 
@@ -398,7 +404,7 @@ test("a synchronous func that throws leaves nothing tracked", (t) => {
     },
   });
   assert.throws(() => ctl.hotkeys[0].onPressed(), /boom/);
-  assert.deepEqual(ctl.menubarItems, []);
+  assert.deepEqual(shown(ctl), []);
 });
 
 test("logs the chord on receipt but not a fast action's time", async (t) => {

@@ -43,11 +43,11 @@ hs.spoons
 
 Each mapping has a `key` and one action:
 
-| Field      | Action                                                              |
-| ---------- | ------------------------------------------------------------------- |
+| Field      | Action                                                               |
+| ---------- | -------------------------------------------------------------------- |
 | `bundleID` | Focus the app, bringing all its windows forward; launch it if needed |
-| `open`     | Pass a file, folder or URL to `/usr/bin/open`                       |
-| `func`     | Call a function, which may return a Promise                         |
+| `open`     | Pass a file, folder or URL to `/usr/bin/open`                        |
+| `func`     | Call a function, which may return a Promise                          |
 
 - Apps are named by bundle ID only; `osascript -e 'id of app "Slack"'` prints one.
 - A running app with no window goes through `hs.application.launchOrFocus`, so that one reopens.
