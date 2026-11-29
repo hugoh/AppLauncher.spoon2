@@ -1,11 +1,11 @@
 // @ts-check
 const { name } = require("./spoon.json");
+const { createLog } = require("./lib/vendor/hs2-kit.js");
 
 // Seconds to wait after launching an app before activating it.
 const LAUNCH_SETTLE_DELAY = 1;
 
-const info = console.info.bind(console, `[${name}]`);
-const warn = console.warn.bind(console, `[${name}]`);
+const { info, warn } = createLog(name);
 
 /**
  * @callback Action
