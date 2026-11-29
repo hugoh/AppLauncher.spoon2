@@ -40,6 +40,8 @@ let started = false;
 
 /** @type {Set<Release>} one per action still running */
 const inFlight = new Set();
+/** @type {Set<HSTimer>} waits for a launched app to settle */
+const settling = new Set();
 /** @type {HSMenuBarItem | null} */
 let indicator = null;
 /** @type {HSTimer | null} */
@@ -112,7 +114,11 @@ async function launchOrFocus(bundleID) {
 async function launchThenFocus(bundleID, raiseWindows = false) {
   if (!(await launchOrFocus(bundleID))) return;
   await new Promise((resolve) => {
-    hs.timer.doAfter(LAUNCH_SETTLE_DELAY, () => resolve(undefined));
+    const wait = hs.timer.doAfter(LAUNCH_SETTLE_DELAY, () => {
+      settling.delete(wait);
+      resolve(undefined);
+    });
+    settling.add(wait);
   });
   const app = hs.application.matchingBundleID(bundleID);
   if (app) focus(app, raiseWindows);
@@ -133,9 +139,18 @@ function openApp(bundleID, { forceOpen, raiseWindows }) {
 
 /** @param {string} target */
 const openTarget = (target) =>
-  new Promise((resolve) => {
+  new Promise((resolve, reject) => {
     hs.task
-      .create("/usr/bin/open", [target], () => resolve(undefined), null, null)
+      .create(
+        "/usr/bin/open",
+        [target],
+        (exitCode, reason) => {
+          if (exitCode === 0) resolve(undefined);
+          else reject(new Error(`open exited with ${exitCode} (${reason})`));
+        },
+        null,
+        null,
+      )
       .start();
   });
 
@@ -225,6 +240,9 @@ const AppLauncher = {
         );
       }
       const chord = [...mods, key].join("+");
+      if (hotkeys.some((bound) => bound.chord === chord)) {
+        warn(`Key ${chord} is mapped more than once`);
+      }
       const hotkey = hs.hotkey.create(
         mods,
         key,
@@ -253,6 +271,8 @@ const AppLauncher = {
     started = false;
     for (const { hotkey } of hotkeys) hotkey.disable();
     for (const release of inFlight) release();
+    for (const wait of settling) wait.stop();
+    settling.clear();
     return AppLauncher;
   },
 };
