@@ -297,6 +297,41 @@ test("finishes an open action whose task fails to start", async (t) => {
   assert.equal(indicatorShown(), false);
 });
 
+test("reports an open that exits with an error", async (t) => {
+  const { ctl, register, press, indicatorShown, warned } = setup(t);
+  register({ key: "w", open: "nowhere://x" });
+  await press("w");
+  ctl.tasks[0].finish({ exitCode: 1 });
+  await ctl.flush();
+  assert.equal(indicatorShown(), false);
+  assert.match(warned()[0], /^Key ctrl\+alt\+cmd\+w failed: .*exited with 1/);
+});
+
+test("does not report an open that succeeds", async (t) => {
+  const { ctl, register, press, warned } = setup(t);
+  register({ key: "w", open: "https://example.com" });
+  await press("w");
+  ctl.tasks[0].finish();
+  await ctl.flush();
+  assert.deepEqual(warned(), []);
+});
+
+test("stop() cancels the focus an app launch was waiting to give", async (t) => {
+  const { ctl, spoon, register, press, addSlack } = setup(t);
+  register({ key: "s", bundleID: SLACK });
+  await press("s");
+  addSlack();
+  spoon.stop();
+  await ctl.advance(2);
+  assert.deepEqual(ctl.activations, []);
+});
+
+test("warns when a chord is mapped twice", (t) => {
+  const { register, warned } = setup(t);
+  register({ key: "a", func: () => {} }, { key: "a", func: () => {} });
+  assert.deepEqual(warned(), ["Key ctrl+alt+cmd+a is mapped more than once"]);
+});
+
 test("stays up until every running action has finished", async (t) => {
   const { ctl, registerAsync, press, finish, indicatorShown } = setup(t);
   const calls = registerAsync("m");
