@@ -6,7 +6,8 @@ const { createHs, loadSpoon } = require("hs2-mock");
 const HYPER = ["ctrl", "alt", "cmd"];
 const SLACK = "com.example.slack";
 
-const shown = (ctl) => ctl.menubarItems.filter((r) => !r.destroyed);
+const shown = (ctl) =>
+  ctl.menubarItems.filter((r) => !r.destroyed && r.visible);
 
 function setup(t) {
   const { hs, ctl } = createHs();
@@ -94,6 +95,22 @@ test("hotkeys are enabled only between start() and stop()", (t) => {
   assert.equal(spoon.stop(), spoon);
   assert.equal(spoon.stop(), spoon);
   assert.deepEqual(enabled(), [false]);
+});
+
+test("the indicator is one item made at start and reused", async (t) => {
+  const { ctl, registerAsync, press, finish, indicatorShown } = setup(t);
+  const created = [...ctl.menubarItems];
+  assert.equal(created.length, 1);
+  const calls = registerAsync("m");
+  for (let i = 0; i < 2; i++) {
+    await press("m");
+    await ctl.advance(0.2);
+    assert.equal(indicatorShown(), true);
+    await finish(calls[i]);
+    assert.equal(indicatorShown(), false);
+  }
+  assert.deepEqual(ctl.menubarItems, created);
+  assert.equal(created[0].destroyed, false);
 });
 
 test("stop() clears the indicator and its timers", async (t) => {

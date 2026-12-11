@@ -1,6 +1,6 @@
 // @ts-check
 const { name } = require("./spoon.json");
-const { createLog } = require("./lib/vendor/hs2-kit.js");
+const { createLog, createMenuBarItem } = require("./lib/vendor/hs2-kit.js");
 
 // Seconds to wait after launching an app before activating it.
 const LAUNCH_SETTLE_DELAY = 1;
@@ -42,22 +42,21 @@ let started = false;
 const inFlight = new Set();
 /** @type {Set<HSTimer>} waits for a launched app to settle */
 const settling = new Set();
-/** @type {HSMenuBarItem | null} */
-let indicator = null;
+const indicator = createMenuBarItem((item) => {
+  item.title = "●";
+});
 /** @type {HSTimer | null} */
 let indicatorTimer = null;
 
 function showIndicator() {
   indicatorTimer = null;
-  indicator = hs.menubar.create();
-  indicator.title = "●";
+  indicator.show();
 }
 
 function hideIndicator() {
   indicatorTimer?.stop();
   indicatorTimer = null;
-  indicator?.destroy();
-  indicator = null;
+  indicator.hide();
 }
 
 /**
@@ -76,7 +75,7 @@ function track(chord, label) {
     if (inFlight.size === 0) hideIndicator();
   };
   inFlight.add(release);
-  if (indicatorDelay !== false && !indicator && !indicatorTimer) {
+  if (indicatorDelay !== false && !indicator.visible && !indicatorTimer) {
     indicatorTimer = hs.timer.doAfter(indicatorDelay, showIndicator);
   }
   if (actionTimeout !== false) {
@@ -262,6 +261,7 @@ const AppLauncher = {
   start() {
     if (started) return AppLauncher;
     started = true;
+    indicator.item();
     hotkeys.forEach(enable);
     return AppLauncher;
   },
@@ -271,6 +271,7 @@ const AppLauncher = {
     started = false;
     for (const { hotkey } of hotkeys) hotkey.disable();
     for (const release of inFlight) release();
+    indicator.destroy();
     for (const wait of settling) wait.stop();
     settling.clear();
     return AppLauncher;
