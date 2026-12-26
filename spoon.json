@@ -3,5 +3,5 @@
   "author": "Hugo Haas",
   "version": "0.0.0",
   "description": "Hotkeys that launch or focus apps, open files or URLs, or run functions",
-  "minimumHSVersion": "1.0.0-beta.4"
+  "minimumHSVersion": "2.0.0"
 }
