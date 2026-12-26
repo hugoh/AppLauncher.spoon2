@@ -42,7 +42,7 @@ let started = false;
 const inFlight = new Set();
 /** @type {Set<HSTimer>} waits for a launched app to settle */
 const settling = new Set();
-const indicator = createMenuBarItem((item) => {
+const indicator = createMenuBarItem(name, (item) => {
   item.title = "●";
 });
 /** @type {HSTimer | null} */

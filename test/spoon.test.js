@@ -101,6 +101,7 @@ test("the indicator is one item made at start and reused", async (t) => {
   const { ctl, registerAsync, press, finish, indicatorShown } = setup(t);
   const created = [...ctl.menubarItems];
   assert.equal(created.length, 1);
+  assert.equal(created[0].autosaveName, "AppLauncher");
   const calls = registerAsync("m");
   for (let i = 0; i < 2; i++) {
     await press("m");
